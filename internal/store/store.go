@@ -38,8 +38,8 @@ func NewExecutionRecord(t task.Task, attempt int, result executor.Result) Execut
 		Attempt:    attempt,
 		Status:     status,
 		ExitCode:   result.ExitCode,
-		Stdout:     trimOutput(result.Stdout),
-		Stderr:     trimOutput(result.Stderr),
+		Stdout:     TrimOutput(result.Stdout),
+		Stderr:     TrimOutput(result.Stderr),
 		StartedAt:  result.StartedAt,
 		FinishedAt: result.FinishedAt,
 	}
@@ -119,7 +119,7 @@ func writeJSONFile(path string, value any) error {
 	return os.WriteFile(path, data, 0644)
 }
 
-func trimOutput(value string) string {
+func TrimOutput(value string) string {
 	value = strings.TrimSpace(value)
 	if len(value) <= 500 {
 		return value

@@ -3,6 +3,7 @@ package scheduler
 import (
 	"context"
 	"fmt"
+	"io"
 	"time"
 
 	"sd09-scheduler/internal/executor"
@@ -15,11 +16,15 @@ type Runner struct {
 	TasksPath   string
 	HistoryPath string
 	Tick        time.Duration
+	Writer      io.Writer
 }
 
 func (r Runner) Run(ctx context.Context) error {
 	if r.Tick <= 0 {
 		r.Tick = time.Second
+	}
+	if r.Writer == nil {
+		r.Writer = io.Discard
 	}
 
 	tasks, err := store.LoadTasks(r.TasksPath)
@@ -58,6 +63,9 @@ func (r Runner) Run(ctx context.Context) error {
 }
 
 func (r Runner) RunDueTasks(ctx context.Context, tasks []task.Task, now time.Time) (bool, error) {
+	if r.Writer == nil {
+		r.Writer = io.Discard
+	}
 	changed := false
 
 	for i := range tasks {
@@ -72,6 +80,7 @@ func (r Runner) RunDueTasks(ctx context.Context, tasks []task.Task, now time.Tim
 				return changed, fmt.Errorf("parse schedule for task %q: %w", current.ID, err)
 			}
 			current.NextRunAt = schedule.NextRunAt(now, interval)
+			r.logf("initialized task %s next run at %s\n", current.ID, current.NextRunAt.Format(time.RFC3339))
 			changed = true
 			continue
 		}
@@ -106,6 +115,7 @@ func (r Runner) executeWithRetries(ctx context.Context, t task.Task) error {
 	}
 
 	for attempt := 1; attempt <= attempts; attempt++ {
+		r.logf("running task %s (%s), attempt %d/%d\n", t.ID, t.Name, attempt, attempts)
 		result, err := executor.Execute(ctx, t.Command)
 		if err != nil {
 			return fmt.Errorf("execute task %q: %w", t.ID, err)
@@ -116,9 +126,11 @@ func (r Runner) executeWithRetries(ctx context.Context, t task.Task) error {
 		}
 
 		if result.Success() {
+			r.logf("task %s success, exit=%d, stdout=%q\n", t.ID, result.ExitCode, store.TrimOutput(result.Stdout))
 			return nil
 		}
 
+		r.logf("task %s failed, exit=%d, stderr=%q\n", t.ID, result.ExitCode, store.TrimOutput(result.Stderr))
 		if attempt < attempts {
 			if err := sleepWithContext(ctx, time.Duration(t.RetryIntervalSeconds)*time.Second); err != nil {
 				return err
@@ -161,4 +173,8 @@ func sleepWithContext(ctx context.Context, duration time.Duration) error {
 	case <-timer.C:
 		return nil
 	}
+}
+
+func (r Runner) logf(format string, args ...any) {
+	fmt.Fprintf(r.Writer, format, args...)
 }

@@ -65,6 +65,7 @@ func runScheduler(args []string) error {
 		TasksPath:   *tasksPath,
 		HistoryPath: *historyPath,
 		Tick:        time.Second,
+		Writer:      os.Stdout,
 	}
 
 	return runner.Run(ctx)

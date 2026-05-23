@@ -33,7 +33,13 @@
 
 ## 演示步骤
 
-为了避免修改正式的 `tasks.json`，建议复制到临时目录后演示：
+最快方式是运行一键演示脚本：
+
+```powershell
+.\scripts\demo.ps1
+```
+
+为了避免修改正式的 `tasks.json`，也可以手动复制到临时目录后演示：
 
 ```powershell
 New-Item -ItemType Directory -Force .run | Out-Null
@@ -84,3 +90,8 @@ Copy-Item -LiteralPath tasks.json -Destination .run\tasks.json -Force
 - 第一版使用 JSON 文件持久化，不使用数据库。
 - 第一版主要面向本机 Windows PowerShell 环境演示。
 - 第一版不实现 Web UI、RESTful API、分布式调度或多用户权限。
+
+## 更多文档
+
+- [操作手册](docs/操作手册.md)
+- [3-5 分钟演示讲稿](docs/3-5分钟演示讲稿.md)
