@@ -95,3 +95,7 @@ Copy-Item -LiteralPath tasks.json -Destination .run\tasks.json -Force
 
 - [操作手册](docs/操作手册.md)
 - [3-5 分钟演示讲稿](docs/3-5分钟演示讲稿.md)
+- [验证报告](docs/验证报告.md)
+- [评分对照表](docs/评分对照表.md)
+- [AI 协作说明](docs/AI协作说明.md)
+- [最终演示检查清单](docs/最终演示检查清单.md)
