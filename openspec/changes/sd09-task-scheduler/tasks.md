@@ -3,13 +3,13 @@
 - [x] 1.1 安装 Go，并确认 `go version` 可以正常输出版本号。
 - [x] 1.2 初始化 Go module，模块名使用 `sd09-scheduler`。
 - [x] 1.3 创建最小 `main.go`，确保 `go run .` 可以启动程序并输出基础提示。
-- [ ] 1.4 建立基础目录结构，至少包含任务模型、调度规则、命令执行和存储相关代码文件。
+- [x] 1.4 建立基础目录结构，至少包含任务模型、调度规则、命令执行和存储相关代码文件。
 
 ## 2. 任务模型与配置
 
-- [ ] 2.1 定义 `Task` 数据结构，包含 ID、Name、Command、Schedule、Enabled、MaxRetries、RetryIntervalSeconds 和 NextRunAt。
-- [ ] 2.2 定义任务状态和执行状态常量，例如 enabled、disabled、success、failed。
-- [ ] 2.3 实现任务配置校验，拒绝缺少 Command 或 Schedule 的任务。
+- [x] 2.1 定义 `Task` 数据结构，包含 ID、Name、Command、Schedule、Enabled、MaxRetries、RetryIntervalSeconds 和 NextRunAt。
+- [x] 2.2 定义任务状态和执行状态常量，例如 enabled、disabled、success、failed。
+- [x] 2.3 实现任务配置校验，拒绝缺少 Command 或 Schedule 的任务。
 - [ ] 2.4 准备示例 `tasks.json`，用于演示成功任务和失败任务。
 
 ## 3. 调度规则
@@ -44,7 +44,7 @@
 ## 7. 测试与验证
 
 - [ ] 7.1 为 `@every` 调度规则解析编写单元测试。
-- [ ] 7.2 为任务配置校验编写单元测试。
+- [x] 7.2 为任务配置校验编写单元测试。
 - [ ] 7.3 为命令执行成功和失败场景编写测试或手动验证记录。
 - [ ] 7.4 准备演示用任务：一个成功任务和一个失败后重试任务。
 - [ ] 7.5 整理验证结果，确认 specs 中的核心场景均有对应测试或演示。
