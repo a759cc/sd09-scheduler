@@ -1,57 +1,78 @@
-## 1. 环境与项目骨架
+# Tasks: SD-09 任务调度系统
 
-- [x] 1.1 安装 Go，并确认 `go version` 可以正常输出版本号。
-- [x] 1.2 初始化 Go module，模块名使用 `sd09-scheduler`。
-- [x] 1.3 创建最小 `main.go`，确保 `go run .` 可以启动程序并输出基础提示。
-- [x] 1.4 建立基础目录结构，至少包含任务模型、调度规则、命令执行和存储相关代码文件。
+## Phase 1: 基础架构
 
-## 2. 任务模型与配置
+- [x] Task 1.1: 安装并验证 Go 工具链，确保 `go version` 可以正常输出版本号。
+- [x] Task 1.2: 初始化 Go module，模块名使用 `sd09-scheduler`。
+- [x] Task 1.3: 创建最小 `main.go`，确保 `go run .` 可以启动程序并输出基础提示。
+- [x] Task 1.4: 建立基础目录结构，包含任务模型、调度规则、命令执行、存储和调度器模块。
+- [x] Task 1.5: 创建项目脚本目录 `scripts`，提供本地 Go 入口脚本。
 
-- [x] 2.1 定义 `Task` 数据结构，包含 ID、Name、Command、Schedule、Enabled、MaxRetries、RetryIntervalSeconds 和 NextRunAt。
-- [x] 2.2 定义任务状态和执行状态常量，例如 enabled、disabled、success、failed。
-- [x] 2.3 实现任务配置校验，拒绝缺少 Command 或 Schedule 的任务。
-- [x] 2.4 准备示例 `tasks.json`，用于演示成功任务和失败任务。
+## Phase 2: 核心功能
 
-## 3. 调度规则
+- [x] Task 2.1: 定义 `Task` 数据结构，包含 ID、Name、Command、Schedule、Enabled、MaxRetries、RetryIntervalSeconds 和 NextRunAt。
+- [x] Task 2.2: 实现任务配置校验，拒绝缺少 Command 或 Schedule 的任务。
+- [x] Task 2.3: 准备示例 `tasks.json`，包含一个成功任务和一个失败重试任务。
+- [x] Task 2.4: 实现 `@every` 调度规则解析，支持秒级规则，例如 `@every 10s`。
+- [x] Task 2.5: 扩展 `@every` 调度规则解析，支持分钟级规则，例如 `@every 1m`。
+- [x] Task 2.6: 实现下一次执行时间计算。
+- [x] Task 2.7: 实现本机命令执行，采集 stdout、stderr 和 exit code。
+- [x] Task 2.8: 实现失败重试逻辑，重试次数不得超过任务配置的 MaxRetries。
+- [x] Task 2.9: 实现 `tasks.json` 读取和保存逻辑。
+- [x] Task 2.10: 实现执行历史结构和 `history.json` 追加保存逻辑。
+- [x] Task 2.11: 实现调度器主循环，每秒检查任务是否到期。
+- [x] Task 2.12: 实现 `run`、`list`、`history` 三类命令行能力。
 
-- [x] 3.1 实现 `@every` 调度规则解析，支持秒级规则，例如 `@every 10s`。
-- [x] 3.2 扩展 `@every` 调度规则解析，支持分钟级规则，例如 `@every 1m`。
-- [x] 3.3 对非法调度规则返回明确错误信息。
-- [x] 3.4 实现下一次执行时间计算函数。
+## Phase 3: 测试与优化
 
-## 4. 命令执行
+- [x] Task 3.1: 为任务配置校验编写单元测试。
+- [x] Task 3.2: 为 `@every` 调度规则解析编写单元测试。
+- [x] Task 3.3: 为命令执行成功、失败和输出采集编写单元测试。
+- [x] Task 3.4: 为任务配置和执行历史的 JSON 读写编写单元测试。
+- [x] Task 3.5: 为调度主循环、到期触发和失败重试编写测试。
+- [x] Task 3.6: 创建 `scripts/test.ps1`，用于一键运行全部测试。
+- [x] Task 3.7: 创建 `scripts/demo.ps1`，用于一键演示成功任务、失败任务、失败重试和历史查询。
+- [x] Task 3.8: 运行 `openspec validate sd09-task-scheduler`，确认 OpenSpec 文档格式通过。
 
-- [x] 4.1 实现命令执行函数，能够运行本机系统命令。
-- [x] 4.2 采集命令的 stdout、stderr 和 exit code。
-- [x] 4.3 正确区分执行成功和执行失败。
-- [x] 4.4 实现失败重试逻辑，重试次数不得超过任务配置的 MaxRetries。
+## Phase 4: 交付与演示准备
 
-## 5. 调度循环
+- [x] Task 4.1: 更新 README，说明项目用途、运行方式、示例任务和演示步骤。
+- [x] Task 4.2: 准备操作手册，说明常用命令和文件作用。
+- [x] Task 4.3: 准备 3-5 分钟演示讲稿，覆盖项目介绍、技术栈、功能演示和 SDD 过程回顾。
+- [x] Task 4.4: 准备验证报告，记录测试命令、OpenSpec 状态、Demo 输出和验证结论。
+- [x] Task 4.5: 准备评分对照表，对应 SDD 完整性、代码质量、AI 工具使用和 Demo 表现。
+- [x] Task 4.6: 准备 AI 协作说明，说明没有黑盒使用 AI，而是按任务逐步拆解。
+- [x] Task 4.7: 检查 Git 提交记录，确认 proposal、specs、design、tasks、代码和验证材料都有阶段性提交。
+- [ ] Task 4.8: 如需云端备份，将本地仓库推送到个人 GitHub 私有仓库。
 
-- [x] 5.1 实现调度器主循环，每秒检查一次任务列表。
-- [x] 5.2 启用状态任务到达 NextRunAt 时触发执行。
-- [x] 5.3 禁用状态任务不得被自动执行。
-- [x] 5.4 每次任务执行后更新 NextRunAt。
+## Day 4 Implementation 提交规范
 
-## 6. 持久化与执行历史
+实现阶段按 Task 逐个完成，并使用以下 commit message 规范:
 
-- [x] 6.1 实现 `tasks.json` 读取逻辑，文件不存在时使用空任务列表启动。
-- [x] 6.2 实现 `tasks.json` 保存逻辑，确保任务更新后可以持久化。
-- [x] 6.3 定义执行历史数据结构，记录任务 ID、开始时间、结束时间、状态、退出码和输出摘要。
-- [x] 6.4 实现 `history.json` 读取和追加保存逻辑。
-- [x] 6.5 实现执行历史查看能力，能够显示成功和失败记录。
+- `feat: 添加 XXX 功能`
+- `fix: 修复 XXX 问题`
+- `test: 添加 XXX 测试`
+- `docs: 更新 XXX 文档`
+- `chore: 初始化或维护性修改`
 
-## 7. 测试与验证
+本项目已经按阶段提交，可通过以下命令查看:
 
-- [x] 7.1 为 `@every` 调度规则解析编写单元测试。
-- [x] 7.2 为任务配置校验编写单元测试。
-- [x] 7.3 为命令执行成功和失败场景编写测试或手动验证记录。
-- [x] 7.4 准备演示用任务：一个成功任务和一个失败后重试任务。
-- [x] 7.5 整理验证结果，确认 specs 中的核心场景均有对应测试或演示。
+```powershell
+git log --oneline
+```
 
-## 8. 课题交付整理
+## Day 5 Verification + Demo 准备
 
-- [x] 8.1 更新 README，说明项目用途、运行方式、示例任务和演示步骤。
-- [x] 8.2 检查 Git 提交记录，确保 proposal、specs、design、tasks、代码和验证都有独立提交。
-- [x] 8.3 准备 3-5 分钟演示流程，覆盖任务加载、定时执行、失败重试和历史查询。
-- [ ] 8.4 如需云端备份，将本地仓库推送到个人 GitHub 私有仓库。
+验证清单:
+
+- [x] 所有核心 Specs 场景都有对应测试或演示验证。
+- [x] 自动化测试通过，满足测试通过率不低于 80% 的要求。
+- [x] 核心功能可通过纯软件运行演示。
+- [x] 代码按模块组织，风格统一。
+- [x] 当前未发现影响演示的严重 bug。
+
+Demo 准备:
+
+- 3 分钟: 项目介绍 + 技术栈说明。
+- 5 分钟: 功能演示，运行 `.\scripts\test.ps1` 和 `.\scripts\demo.ps1`。
+- 2 分钟: SDD 过程回顾，包括 OpenSpec 文档、Git 提交历史、遇到的挑战和 AI 使用心得。

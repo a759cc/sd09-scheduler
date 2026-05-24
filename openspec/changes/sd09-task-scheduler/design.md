@@ -1,85 +1,143 @@
-## Context
+# Design: SD-09 任务调度系统
 
-本课题从零实现一个简化版任务调度系统，用于完成 SD-09 的软件开发工程训练。系统运行在本机 Windows 环境，后续代码使用 Go 标准库实现，优先保证功能闭环、代码可读性和可演示性。
+## 架构概览
 
-当前阶段已经通过 proposal 和 specs 明确了四个核心能力：任务管理、调度触发、命令执行、执行历史。第一版实现以命令行程序为主，不依赖 Web UI、外部数据库或分布式组件。
+本项目采用本机命令行架构。用户通过 PowerShell 运行 CLI 命令，系统读取 JSON 任务配置，调度器按固定间隔判断任务是否到期，到期后调用命令执行模块运行本机命令，并把执行结果追加写入历史文件。
 
-## Goals / Non-Goals
+```text
+用户命令
+  |
+  v
+main.go CLI
+  |
+  +--> task: 任务结构与配置校验
+  |
+  +--> schedule: @every 调度规则解析
+  |
+  +--> scheduler: 调度循环与失败重试
+  |       |
+  |       +--> executor: 执行本机命令
+  |       |
+  |       +--> store: 保存执行历史
+  |
+  +--> store: 读取任务配置、查询执行历史
+```
 
-**Goals:**
+系统第一版只做纯软件运行，不依赖数据库、Web 服务或额外硬件。演示时通过 `.\scripts\demo.ps1` 自动准备 `.run` 目录，避免污染正式的 `tasks.json`。
 
-- 提供一个本机命令行版任务调度程序，能够加载任务配置并周期性检查任务是否到期。
-- 支持 `@every 10s`、`@every 1m` 等简单固定间隔调度规则。
-- 支持执行本机系统命令，记录 stdout、stderr、exit code 和执行状态。
-- 支持失败后的有限次数重试，并记录最终执行结果。
-- 使用本地 JSON 文件保存任务配置和执行历史，便于演示和排查。
-- 代码结构按模块拆分，便于逐步实现和测试。
+## 模块划分
 
-**Non-Goals:**
+### Module 1: CLI 入口
 
-- 不实现完整 Cron 表达式解析。
-- 不实现 Web UI、RESTful API 或多用户权限管理。
-- 不实现分布式调度、主从复制、服务发现或高可用。
-- 不依赖 SQLite、MySQL、Redis 等外部存储。
-- 不支持远程命令执行，只执行本机命令。
+- 职责: 解析用户命令，分发到运行调度器、查看任务列表、查看执行历史等操作。
+- 接口: `main.go` 中的 `run`、`list`、`history` 子命令。
 
-## Decisions
+### Module 2: 任务模型
 
-### Decision 1: 使用 Go 标准库实现
+- 职责: 定义任务数据结构、状态常量和配置校验逻辑。
+- 接口: `task.Task`、`task.Validate`。
 
-选择 Go 是因为它适合实现命令行工具和后台服务，标准库已经提供时间处理、JSON 编解码、进程执行和测试能力。相比 Python，Go 更贴近系统工具开发；相比 C，Go 能减少字符串处理、JSON 解析和跨平台进程管理的复杂度。
+### Module 3: 调度规则
 
-备选方案：C 语言。优点是贴近已有基础；缺点是实现 JSON、字符串解析和进程执行会增加大量样板代码，不利于 5 天周期内完成完整工程流程。
+- 职责: 解析 `@every 5s`、`@every 1m` 等固定间隔规则，并计算下一次执行时间。
+- 接口: `schedule.ParseEvery`、`schedule.NextRunAt`。
 
-### Decision 2: 第一版使用 CLI，不做 Web API
+### Module 4: 命令执行
 
-第一版通过命令行启动调度器和查看结果，降低前后端联调成本。这样可以把重点放在调度、执行、重试和历史记录这些课题核心能力上。
+- 职责: 在本机运行任务命令，采集 stdout、stderr、exit code，并区分成功和失败。
+- 接口: `executor.Run`、`executor.Result`。
 
-备选方案：RESTful API。优点是更像后端服务；缺点是会引入 HTTP 路由、接口测试和并发访问问题，容易扩大范围。
+### Module 5: 数据存储
 
-### Decision 3: 使用 `@every` 固定间隔规则替代完整 Cron
+- 职责: 从 JSON 文件读取任务配置，追加保存执行历史，并在文件不存在时提供空列表。
+- 接口: `store.LoadTasks`、`store.SaveTasks`、`store.LoadHistory`、`store.AppendHistory`。
 
-第一版只支持 `@every 10s`、`@every 1m`、`@every 5m` 这类固定间隔规则。这样可以先完成可验证的调度闭环，再在有余力时扩展 Cron 表达式。
+### Module 6: 调度器
 
-备选方案：完整 Cron 表达式。优点是更接近真实 cron；缺点是解析规则较多，边界条件复杂，不适合作为第一版核心目标。
+- 职责: 周期性检查任务是否到期，触发命令执行，处理失败重试，更新下一次执行时间，写入执行历史。
+- 接口: `scheduler.Run`。
 
-### Decision 4: 使用 JSON 文件持久化
+### Module 7: 脚本与演示
 
-任务配置保存到 `tasks.json`，执行历史保存到 `history.json`。JSON 文件易于查看、修改和演示，也方便初期调试。
+- 职责: 提供一键测试、一键演示、重置演示目录、查看任务和查看历史的 PowerShell 入口。
+- 接口: `scripts/test.ps1`、`scripts/demo.ps1`、`scripts/reset-demo.ps1`、`scripts/list.ps1`、`scripts/history.ps1`。
 
-备选方案：SQLite。优点是更适合复杂查询和事务；缺点是需要额外学习 SQL 和数据库访问代码，对当前课题第一版不是必要条件。
+## 数据模型
 
-### Decision 5: 按模块拆分实现
+### Task
 
-计划拆分为以下模块：
+任务配置保存在 `tasks.json` 中。核心字段如下:
 
-- `Task`：描述任务基础信息，例如 ID、名称、命令、调度规则、启用状态、重试配置和下一次执行时间。
-- `ScheduleParser`：解析 `@every` 调度规则，并计算下一次执行时间。
-- `Executor`：执行本机命令，采集 stdout、stderr、exit code 和错误信息。
-- `Scheduler`：循环检查任务，到期后调用 Executor，并处理下一次执行时间和失败重试。
-- `HistoryStore`：保存和读取执行历史。
-- `TaskStore`：保存和读取任务配置。
+```json
+{
+  "id": "task-hello",
+  "name": "hello demo",
+  "command": "Write-Output hello",
+  "schedule": "@every 5s",
+  "enabled": true,
+  "max_retries": 0,
+  "retry_interval_seconds": 1,
+  "next_run_at": "2026-05-23T16:35:32+08:00"
+}
+```
 
-## Risks / Trade-offs
+字段说明:
 
-- [Risk] `@every` 规则能力较弱，不能覆盖真实 cron 的复杂时间表达式。  
-  Mitigation: 在 proposal 和 specs 中明确第一版范围，演示时说明这是最小可用调度规则。
+- `id`: 任务唯一标识。
+- `name`: 任务名称，用于展示。
+- `command`: 需要执行的本机命令。
+- `schedule`: 调度规则，第一版支持 `@every` 固定间隔。
+- `enabled`: 是否启用任务。
+- `max_retries`: 失败后最多重试次数。
+- `retry_interval_seconds`: 两次重试之间的等待秒数。
+- `next_run_at`: 下一次执行时间。
 
-- [Risk] JSON 文件在并发写入时可能出现覆盖风险。  
-  Mitigation: 第一版使用单进程调度器顺序写入文件，不支持多实例同时运行。
+### ExecutionRecord
 
-- [Risk] Windows 和 Linux 的命令执行方式不同。  
-  Mitigation: 第一版优先保证 Windows PowerShell 环境可演示，命令示例使用 `echo hello` 等简单命令。
+执行历史保存在 `history.json` 中。核心字段如下:
 
-- [Risk] 任务执行可能卡住。  
-  Mitigation: 第一版预留 timeout 设计，若实现时间不足，至少在 tasks 中记录为可选增强项。
+```json
+{
+  "task_id": "task-hello",
+  "status": "success",
+  "attempt": 1,
+  "exit_code": 0,
+  "started_at": "2026-05-23T16:35:22+08:00",
+  "finished_at": "2026-05-23T16:35:22+08:00",
+  "stdout": "hello",
+  "stderr": ""
+}
+```
 
-## Migration Plan
+字段说明:
 
-本项目是从零开始的新课题，不涉及旧系统迁移。开发过程按 OpenSpec 文档、任务拆解、代码实现、测试验证逐步推进。若某个实现方案过复杂，可以回退到最近一次 Git 提交并缩小范围。
+- `task_id`: 被执行的任务 ID。
+- `status`: 执行状态，取值为 `success` 或 `failed`。
+- `attempt`: 当前是第几次尝试。
+- `exit_code`: 命令退出码，0 通常表示成功，非 0 通常表示失败。
+- `started_at` / `finished_at`: 开始和结束时间。
+- `stdout` / `stderr`: 标准输出和标准错误摘要。
 
-## Open Questions
+## 技术选型说明
 
-- 第一版是否需要提供 `add/list/history` 等完整 CLI 子命令，还是先使用配置文件驱动演示。
-- 命令执行是否需要实现 timeout；若时间不足，可以作为后续增强项。
-- 是否在 Day 5 前将本地仓库推送到个人 GitHub 私有仓库作为备份。
+- 选择 Go 而不是 Python/Node.js: Go 编译和运行方式清晰，标准库足够完成文件读写、时间处理、命令执行和测试，适合做一个小型系统工具。
+- 选择 CLI 而不是 Web UI: 课题周期短，CLI 更容易验证调度、执行、重试和历史记录这些核心能力。
+- 选择 JSON 而不是 SQLite: 第一版数据量很小，JSON 便于查看、修改和演示，降低环境配置成本。
+- 选择 `@every` 而不是完整 Cron: 完整 Cron 表达式边界复杂，第一版优先实现固定间隔调度，保证可测试和可演示。
+- 选择 PowerShell 脚本作为演示入口: 用户当前环境是 Windows，脚本能降低演示命令复杂度。
+
+## 仿真/模拟方案说明
+
+本项目不需要硬件。演示中使用两个纯软件任务模拟真实调度场景:
+
+- `task-hello`: 执行 `Write-Output hello`，模拟成功任务。
+- `task-fail-once`: 执行 `exit 7`，模拟失败任务和失败重试。
+
+通过这两个任务可以验证成功路径、失败路径、重试路径和历史记录路径。
+
+## 风险与取舍
+
+- 调度精度: 第一版按秒级轮询，适合演示，不适合高精度实时任务。
+- 命令安全: 第一版执行本机命令，不做多用户权限隔离，演示时只运行可控命令。
+- 持久化能力: JSON 文件适合小规模任务，不适合大量历史数据。
+- 平台兼容: 当前演示主要面向 Windows PowerShell，后续可扩展 Linux shell 适配。
