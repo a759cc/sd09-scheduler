@@ -1,3 +1,4 @@
 .tools/
 .run/
 history.json
+*.pdf

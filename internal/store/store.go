@@ -3,6 +3,7 @@ package store
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,6 +11,11 @@ import (
 
 	"sd09-scheduler/internal/executor"
 	"sd09-scheduler/internal/task"
+)
+
+var (
+	ErrTaskExists   = errors.New("task already exists")
+	ErrTaskNotFound = errors.New("task not found")
 )
 
 type ExecutionRecord struct {
@@ -60,6 +66,46 @@ func LoadTasks(path string) ([]task.Task, error) {
 
 func SaveTasks(path string, tasks []task.Task) error {
 	return writeJSONFile(path, tasks)
+}
+
+func AddTask(tasks []task.Task, newTask task.Task) ([]task.Task, error) {
+	newTask.ID = strings.TrimSpace(newTask.ID)
+	if newTask.ID == "" {
+		return nil, errors.New("task id is required")
+	}
+
+	if strings.TrimSpace(newTask.Name) == "" {
+		newTask.Name = newTask.ID
+	}
+
+	if err := newTask.Validate(); err != nil {
+		return nil, err
+	}
+
+	if findTaskIndex(tasks, newTask.ID) >= 0 {
+		return nil, fmt.Errorf("%w: %s", ErrTaskExists, newTask.ID)
+	}
+
+	return append(tasks, newTask), nil
+}
+
+func DeleteTask(tasks []task.Task, id string) ([]task.Task, error) {
+	index := findTaskIndex(tasks, id)
+	if index < 0 {
+		return nil, fmt.Errorf("%w: %s", ErrTaskNotFound, id)
+	}
+
+	return append(tasks[:index], tasks[index+1:]...), nil
+}
+
+func SetTaskEnabled(tasks []task.Task, id string, enabled bool) ([]task.Task, error) {
+	index := findTaskIndex(tasks, id)
+	if index < 0 {
+		return nil, fmt.Errorf("%w: %s", ErrTaskNotFound, id)
+	}
+
+	tasks[index].Enabled = enabled
+	return tasks, nil
 }
 
 func LoadHistory(path string) ([]ExecutionRecord, error) {
@@ -126,4 +172,15 @@ func TrimOutput(value string) string {
 	}
 
 	return value[:500]
+}
+
+func findTaskIndex(tasks []task.Task, id string) int {
+	id = strings.TrimSpace(id)
+	for i := range tasks {
+		if tasks[i].ID == id {
+			return i
+		}
+	}
+
+	return -1
 }

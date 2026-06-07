@@ -10,6 +10,7 @@
 - 采集 stdout、stderr 和 exit code。
 - 支持失败后的有限次数重试。
 - 将执行历史追加保存到 `history.json`。
+- 支持命令行新增、删除、启用、禁用任务。
 - 支持命令行查看任务列表和执行历史。
 
 ## 运行环境
@@ -77,6 +78,30 @@ Copy-Item -LiteralPath tasks.json -Destination .run\tasks.json -Force
 ```
 
 查看任务列表。
+
+```powershell
+.\scripts\go.ps1 run . add -id manual-hello -name "manual hello" -command "Write-Output hello" -schedule "@every 10s"
+```
+
+新增一个任务。新增后任务会写入 `tasks.json`。
+
+```powershell
+.\scripts\go.ps1 run . disable -id manual-hello
+```
+
+禁用一个任务。禁用后调度器不会自动执行该任务。
+
+```powershell
+.\scripts\go.ps1 run . enable -id manual-hello
+```
+
+重新启用一个任务。
+
+```powershell
+.\scripts\go.ps1 run . delete -id manual-hello
+```
+
+删除一个任务。
 
 ```powershell
 .\scripts\go.ps1 run . history

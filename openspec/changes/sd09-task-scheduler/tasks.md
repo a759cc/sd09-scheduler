@@ -22,6 +22,9 @@
 - [x] Task 2.10: 实现执行历史结构和 `history.json` 追加保存逻辑。
 - [x] Task 2.11: 实现调度器主循环，每秒检查任务是否到期。
 - [x] Task 2.12: 实现 `run`、`list`、`history` 三类命令行能力。
+- [x] Task 2.13: 实现 `add` 命令，支持通过命令行新增任务配置。
+- [x] Task 2.14: 实现 `delete` 命令，支持通过命令行删除任务配置。
+- [x] Task 2.15: 实现 `enable` 和 `disable` 命令，支持通过命令行切换任务启用状态。
 
 ## Phase 3: 测试与优化
 
@@ -30,9 +33,11 @@
 - [x] Task 3.3: 为命令执行成功、失败和输出采集编写单元测试。
 - [x] Task 3.4: 为任务配置和执行历史的 JSON 读写编写单元测试。
 - [x] Task 3.5: 为调度主循环、到期触发和失败重试编写测试。
-- [x] Task 3.6: 创建 `scripts/test.ps1`，用于一键运行全部测试。
-- [x] Task 3.7: 创建 `scripts/demo.ps1`，用于一键演示成功任务、失败任务、失败重试和历史查询。
-- [x] Task 3.8: 运行 `openspec validate sd09-task-scheduler`，确认 OpenSpec 文档格式通过。
+- [x] Task 3.6: 为新增、删除、启用和禁用任务命令编写集成式 CLI 测试。
+- [x] Task 3.7: 创建 `scripts/test.ps1`，用于一键运行全部测试。
+- [x] Task 3.8: 修复 Go telemetry 对用户目录的访问提示，保证测试输出适合截图。
+- [x] Task 3.9: 创建 `scripts/demo.ps1`，用于一键演示成功任务、失败任务、失败重试和历史查询。
+- [x] Task 3.10: 运行 `openspec validate sd09-task-scheduler`，确认 OpenSpec 文档格式通过。
 
 ## Phase 4: 交付与演示准备
 

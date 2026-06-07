@@ -7,8 +7,10 @@ import (
 	"os"
 	"time"
 
+	"sd09-scheduler/internal/schedule"
 	"sd09-scheduler/internal/scheduler"
 	"sd09-scheduler/internal/store"
+	"sd09-scheduler/internal/task"
 )
 
 func main() {
@@ -29,6 +31,14 @@ func run(args []string) error {
 		return runScheduler(args[1:])
 	case "list":
 		return listTasks(args[1:])
+	case "add":
+		return addTask(args[1:])
+	case "delete":
+		return deleteTask(args[1:])
+	case "enable":
+		return setTaskEnabled(args[1:], true)
+	case "disable":
+		return setTaskEnabled(args[1:], false)
 	case "history":
 		return listHistory(args[1:])
 	case "help", "-h", "--help":
@@ -102,6 +112,111 @@ func listTasks(args []string) error {
 	return nil
 }
 
+func addTask(args []string) error {
+	flags := flag.NewFlagSet("add", flag.ContinueOnError)
+	tasksPath := flags.String("tasks", "tasks.json", "path to tasks json file")
+	id := flags.String("id", "", "task id")
+	name := flags.String("name", "", "task display name")
+	command := flags.String("command", "", "task command")
+	scheduleRule := flags.String("schedule", "", "task schedule, for example @every 10s")
+	enabled := flags.Bool("enabled", true, "whether the task is enabled")
+	maxRetries := flags.Int("max-retries", 0, "max retry count after failure")
+	retryInterval := flags.Int("retry-interval", 1, "retry interval seconds")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+
+	interval, err := schedule.ParseEvery(*scheduleRule)
+	if err != nil {
+		return fmt.Errorf("invalid schedule: %w", err)
+	}
+
+	tasks, err := store.LoadTasks(*tasksPath)
+	if err != nil {
+		return err
+	}
+
+	newTask := task.Task{
+		ID:                   *id,
+		Name:                 *name,
+		Command:              *command,
+		Schedule:             *scheduleRule,
+		Enabled:              *enabled,
+		MaxRetries:           *maxRetries,
+		RetryIntervalSeconds: *retryInterval,
+		NextRunAt:            schedule.NextRunAt(time.Now(), interval),
+	}
+
+	updated, err := store.AddTask(tasks, newTask)
+	if err != nil {
+		return err
+	}
+
+	if err := store.SaveTasks(*tasksPath, updated); err != nil {
+		return err
+	}
+
+	fmt.Printf("added task %s\n", *id)
+	return nil
+}
+
+func deleteTask(args []string) error {
+	flags := flag.NewFlagSet("delete", flag.ContinueOnError)
+	tasksPath := flags.String("tasks", "tasks.json", "path to tasks json file")
+	id := flags.String("id", "", "task id")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+
+	tasks, err := store.LoadTasks(*tasksPath)
+	if err != nil {
+		return err
+	}
+
+	updated, err := store.DeleteTask(tasks, *id)
+	if err != nil {
+		return err
+	}
+
+	if err := store.SaveTasks(*tasksPath, updated); err != nil {
+		return err
+	}
+
+	fmt.Printf("deleted task %s\n", *id)
+	return nil
+}
+
+func setTaskEnabled(args []string, enabled bool) error {
+	commandName := "enable"
+	if !enabled {
+		commandName = "disable"
+	}
+
+	flags := flag.NewFlagSet(commandName, flag.ContinueOnError)
+	tasksPath := flags.String("tasks", "tasks.json", "path to tasks json file")
+	id := flags.String("id", "", "task id")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+
+	tasks, err := store.LoadTasks(*tasksPath)
+	if err != nil {
+		return err
+	}
+
+	updated, err := store.SetTaskEnabled(tasks, *id, enabled)
+	if err != nil {
+		return err
+	}
+
+	if err := store.SaveTasks(*tasksPath, updated); err != nil {
+		return err
+	}
+
+	fmt.Printf("%sd task %s\n", commandName, *id)
+	return nil
+}
+
 func listHistory(args []string) error {
 	flags := flag.NewFlagSet("history", flag.ContinueOnError)
 	historyPath := flags.String("history", "history.json", "path to history json file")
@@ -140,5 +255,9 @@ func printUsage() {
 	fmt.Println("Usage:")
 	fmt.Println("  scheduler run [-duration 15s] [-tasks tasks.json] [-history history.json]")
 	fmt.Println("  scheduler list [-tasks tasks.json]")
+	fmt.Println("  scheduler add -id task-id -command \"Write-Output hello\" -schedule \"@every 10s\" [-tasks tasks.json]")
+	fmt.Println("  scheduler delete -id task-id [-tasks tasks.json]")
+	fmt.Println("  scheduler enable -id task-id [-tasks tasks.json]")
+	fmt.Println("  scheduler disable -id task-id [-tasks tasks.json]")
 	fmt.Println("  scheduler history [-history history.json]")
 }

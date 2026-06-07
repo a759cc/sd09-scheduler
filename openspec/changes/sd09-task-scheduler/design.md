@@ -29,8 +29,8 @@ main.go CLI
 
 ### Module 1: CLI 入口
 
-- 职责: 解析用户命令，分发到运行调度器、查看任务列表、查看执行历史等操作。
-- 接口: `main.go` 中的 `run`、`list`、`history` 子命令。
+- 职责: 解析用户命令，分发到运行调度器、查看任务列表、维护任务配置、查看执行历史等操作。
+- 接口: `main.go` 中的 `run`、`list`、`add`、`delete`、`enable`、`disable`、`history` 子命令。
 
 ### Module 2: 任务模型
 
@@ -49,8 +49,8 @@ main.go CLI
 
 ### Module 5: 数据存储
 
-- 职责: 从 JSON 文件读取任务配置，追加保存执行历史，并在文件不存在时提供空列表。
-- 接口: `store.LoadTasks`、`store.SaveTasks`、`store.LoadHistory`、`store.AppendHistory`。
+- 职责: 从 JSON 文件读取任务配置，新增、删除、启用、禁用任务，追加保存执行历史，并在文件不存在时提供空列表。
+- 接口: `store.LoadTasks`、`store.SaveTasks`、`store.AddTask`、`store.DeleteTask`、`store.SetTaskEnabled`、`store.LoadHistory`、`store.AppendHistory`。
 
 ### Module 6: 调度器
 
@@ -121,7 +121,7 @@ main.go CLI
 ## 技术选型说明
 
 - 选择 Go 而不是 Python/Node.js: Go 编译和运行方式清晰，标准库足够完成文件读写、时间处理、命令执行和测试，适合做一个小型系统工具。
-- 选择 CLI 而不是 Web UI: 课题周期短，CLI 更容易验证调度、执行、重试和历史记录这些核心能力。
+- 选择 CLI 而不是 Web UI: 课题周期短，CLI 更容易验证任务增删、启用禁用、调度、执行、重试和历史记录这些核心能力。
 - 选择 JSON 而不是 SQLite: 第一版数据量很小，JSON 便于查看、修改和演示，降低环境配置成本。
 - 选择 `@every` 而不是完整 Cron: 完整 Cron 表达式边界复杂，第一版优先实现固定间隔调度，保证可测试和可演示。
 - 选择 PowerShell 脚本作为演示入口: 用户当前环境是 Windows，脚本能降低演示命令复杂度。
